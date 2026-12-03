@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/croutoncreations/agent-library-cli/internal/config"
 	"io"
 	"net/http"
@@ -79,6 +80,37 @@ func TestWrongIdentityIsNotSavedAsAuthenticated(t *testing.T) {
 	}
 	if p, e := store.Load("default"); e == nil && p.Pending == nil {
 		t.Fatal("authenticated profile saved")
+	}
+}
+func TestDeviceLoginLoadsFreshConsentForBrowserAndCopiedURL(t *testing.T) {
+	for _, noBrowser := range []bool{false, true} {
+		t.Run(fmt.Sprint(noBrowser), func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/poll") {
+					io.WriteString(w, `{"status":"approved","account":{"email":"person@example.test"}}`)
+				} else {
+					io.WriteString(w, `{"device_code":"private","user_code":"ABCD-2345","verification_uri_complete":"https://app.example.test/?keep=yes#/cli/ABCD-2345","expires_in":600,"interval":5}`)
+				}
+			}))
+			defer s.Close()
+			var out, instructions bytes.Buffer
+			var opened string
+			c := New(Options{Store: config.Store{Dir: t.TempDir()}, Out: &out, Err: &instructions,
+				OpenBrowser: func(u string) error { opened = u; return nil },
+				Wait:        func(context.Context, time.Duration) error { return nil }})
+			args := []string{"--host", s.URL, "auth", "login"}
+			if noBrowser {
+				args = append(args, "--no-browser")
+			}
+			c.SetArgs(args)
+			if err := c.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			want := "https://app.example.test/?al_net=1&keep=yes#/cli/ABCD-2345"
+			if !strings.Contains(instructions.String(), want) || (!noBrowser && opened != want) || (noBrowser && opened != "") {
+				t.Fatalf("fresh consent URL missing: instructions=%q opened=%q", instructions.String(), opened)
+			}
+		})
 	}
 }
 func TestListResolvesRemoteAndPrintsCleanJSON(t *testing.T) {

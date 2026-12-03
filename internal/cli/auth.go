@@ -130,6 +130,12 @@ func (a *app) login(ctx context.Context, email string, noBrowser, tokenStdin boo
 		if d.Interval < 5 {
 			d.Interval = 5
 		}
+		// Existing installed-app tabs can keep an older shell cached. Ask the
+		// service worker for the current page and its matching script/styles.
+		q := u.Query()
+		q.Set("al_net", "1")
+		u.RawQuery = q.Encode()
+		d.URL = u.String()
 		p = config.Profile{Host: c.Host, Token: token, Email: email, Pending: &config.Pending{DeviceCode: d.DeviceCode, UserCode: d.UserCode, URL: d.URL, Expires: time.Now().Unix() + int64(d.Expires), Interval: d.Interval}}
 		if e = a.o.Store.Save(a.profile, p); e != nil {
 			return e
