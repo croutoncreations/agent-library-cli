@@ -15,11 +15,11 @@ def build(target):
  if osname=='windows':
   archive=dist/(name+'.zip')
   with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as z:
-   z.write(binary,binary.name);z.write(ROOT/'LICENSE','LICENSE')
+   z.write(binary,binary.name);z.write(ROOT/'LICENSE','LICENSE');z.write(ROOT/'THIRD_PARTY_NOTICES.md','THIRD_PARTY_NOTICES.md')
  else:
   archive=dist/(name+'.tar.gz')
   with tarfile.open(archive,'w:gz') as t:
-   t.add(binary,arcname='al');t.add(ROOT/'LICENSE',arcname='LICENSE')
+   t.add(binary,arcname='al');t.add(ROOT/'LICENSE',arcname='LICENSE');t.add(ROOT/'THIRD_PARTY_NOTICES.md',arcname='THIRD_PARTY_NOTICES.md')
  return archive.name,hashlib.sha256(archive.read_bytes()).hexdigest()
 with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool: hashes=dict(pool.map(build,[(o,a) for o in ['darwin','linux','windows'] for a in ['amd64','arm64']]))
 (dist/'checksums.txt').write_text(''.join(f'{h}  {n}\n' for n,h in sorted(hashes.items())))
