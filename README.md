@@ -36,7 +36,7 @@ al auth login --no-browser --email you@example.com
 
 Copy the displayed URL onto the other device and confirm the matching code there. The CLI waits for approval. Login requests expire after ten minutes. If interrupted, repeat the command to resume an unexpired request.
 
-This uses a device-code flow for scoped API keys, not the service’s MCP OAuth grant. The CLI generates the API key locally; only its hash is sent during authorization. The browser never sees the key. The connection is listed under **Connections → API keys**. Normal API-key lifetime, revocation and project permissions apply; when a key expires, sign in again.
+This uses a device-code flow for scoped API keys, not the service’s MCP OAuth grant. The CLI generates the API key locally; only its hash is sent during authorization. The browser never sees the key. Device approval explicitly shares your account email with this CLI; existing API keys keep their previous identity access. The connection is listed under **Connections → API keys**. Normal API-key lifetime, revocation and project permissions apply; when a key expires, sign in again.
 
 You can also use an existing API key through stdin:
 
@@ -93,10 +93,9 @@ Metadata has its own version, shown by `ls --json`:
 ```sh
 al mv work:Reports/plan.md Reports/renamed.md --expected-meta-version 1
 al trash work:Reports/renamed.md --expected-meta-version 2
-al --project my-workspace/my-project untrash art_example --expected-meta-version 3
 ```
 
-Moves stay within a project. Folder rename/delete requires human administration and is not exposed by this CLI. There is no permanent-purge command.
+Moves stay within a project. Restoring a trashed file and renaming/deleting folders require human administration and is not exposed by this CLI. There is no permanent-purge command.
 
 ## Review
 
@@ -141,7 +140,7 @@ PATH="/path/to/agent-library/node_modules/.bin:$PATH" \
 AGENT_LIBRARY_TEST_PORT_OFFSET=6000 node scripts/integration.mjs
 ```
 
-The integration creates only synthetic local data and covers text/binary transfers, CRLF preservation, conflict refusal, rename/trash/untrash, reviews, device login and API-key stdin login. It starts and stops its own local Worker using core’s port allocator.
+The integration creates only synthetic local data and covers text/binary transfers, CRLF preservation, conflict refusal, rename/trash and refusal of agent untrash, reviews, device login and API-key stdin login. It starts and stops its own local Worker using core’s port allocator.
 
 Tag `vX.Y.Z` to build release archives, checksums, installer and Homebrew formula through the release workflow. Copy the generated `agent-library-cli.rb` into `croutoncreations/homebrew-tap/Formula` after publishing. The tap’s checksum pins each platform archive.
 

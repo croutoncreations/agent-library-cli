@@ -81,7 +81,7 @@ func (a *app) login(ctx context.Context, email string, noBrowser, tokenStdin boo
 		}
 		if e = c.JSON(ctx, "GET", "/v1/me", nil, &info, ""); e != nil {
 			var ae *library.APIError
-			if !errors.As(e, &ae) || ae.Status != 404 {
+			if !errors.As(e, &ae) || ae.Status != 404 && ae.Code != "identity_not_shared" {
 				return e
 			}
 			if email != "" {

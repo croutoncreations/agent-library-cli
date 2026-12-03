@@ -47,3 +47,13 @@ func TestRejectSymlinkAndBadProfileNames(t *testing.T) {
 		t.Fatal("bad name")
 	}
 }
+func TestMissingHomeDoesNotFallBackToWorkingDirectory(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("AL_CONFIG_DIR", "")
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+	s := Default()
+	if e := s.Save("work", Profile{Token: "secret"}); e == nil {
+		t.Fatal("must not place credentials in the working directory")
+	}
+}

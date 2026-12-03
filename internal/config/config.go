@@ -27,21 +27,27 @@ type Pending struct {
 
 func (p Profile) String() string { return fmt.Sprintf("%s (%s)", p.Email, p.Host) }
 
-type Store struct{ Dir string }
+type Store struct {
+	Dir string
+	err error
+}
 
 func Default() Store {
 	dir := os.Getenv("AL_CONFIG_DIR")
 	if dir == "" {
 		d, e := os.UserConfigDir()
 		if e != nil {
-			d = "."
+			return Store{err: errors.New("cannot find the OS configuration directory; set AL_CONFIG_DIR")}
 		}
 		dir = filepath.Join(d, "agent-library")
 	}
-	return Store{dir}
+	return Store{Dir: dir}
 }
 func valid(name string) bool { return regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`).MatchString(name) }
 func (s Store) read() (map[string]Profile, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
 	p := filepath.Join(s.Dir, "profiles.json")
 	i, e := os.Lstat(p)
 	if os.IsNotExist(e) {

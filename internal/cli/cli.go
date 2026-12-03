@@ -93,7 +93,7 @@ func New(o Options) *cobra.Command {
 	root.PersistentFlags().StringVarP(&a.project, "project", "p", "", "Project ID, workspace/project address, title, or configured remote")
 	root.PersistentFlags().StringVar(&a.cursor, "cursor", "", "Pagination cursor for history, search, or review list")
 	root.PersistentFlags().BoolVar(&a.json, "json", false, "Write machine-readable JSON")
-	root.AddCommand(a.auth(), a.projects(), a.ls(), a.folders(), a.cat(), a.get(), a.put(), a.mkdir(), a.search(), a.history(), a.diff(), a.restore(), a.metadata("mv"), a.metadata("trash"), a.metadata("untrash"), a.review(), a.remote())
+	root.AddCommand(a.auth(), a.projects(), a.ls(), a.folders(), a.cat(), a.get(), a.put(), a.mkdir(), a.search(), a.history(), a.diff(), a.restore(), a.metadata("mv"), a.metadata("trash"), a.review(), a.remote())
 	root.AddCommand(&cobra.Command{Use: "completion [bash|zsh|fish|powershell]", Short: "Generate shell completion", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		switch args[0] {
 		case "bash":

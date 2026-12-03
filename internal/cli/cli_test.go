@@ -232,3 +232,25 @@ func TestTokenLoginOnOlderServerStillChecksCredential(t *testing.T) {
 		t.Fatal("credential not saved")
 	}
 }
+func TestExistingAPIKeyDoesNotNeedToShareIdentity(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/me" {
+			w.WriteHeader(403)
+			io.WriteString(w, `{"error":{"code":"identity_not_shared","message":"Use browser login for account identity"}}`)
+			return
+		}
+		io.WriteString(w, `{"connection":{"id":"key_one"},"projects":[]}`)
+	}))
+	defer s.Close()
+	store := config.Store{Dir: t.TempDir()}
+	_, _, e := run(t, store, "alk_test\n", "--host", s.URL, "auth", "login", "--token-stdin")
+	if e != nil {
+		t.Fatal(e)
+	}
+}
+func TestCLIProvidesNoAgentUntrashCommand(t *testing.T) {
+	_, _, e := run(t, config.Store{Dir: t.TempDir()}, "", "untrash", "art_example", "--expected-meta-version", "1")
+	if e == nil || !strings.Contains(e.Error(), "unknown command") {
+		t.Fatal("untrash must remain human-only", e)
+	}
+}
