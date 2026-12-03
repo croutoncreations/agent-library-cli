@@ -180,3 +180,55 @@ func TestHistoryCursorCanBeFollowed(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+func TestPendingNewDocumentCanBeRevisedByIDWithExplicitZero(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/v1/projects":
+			io.WriteString(w, `{"projects":[{"id":"p","title":"Notes"}]}`)
+		case strings.HasSuffix(r.URL.Path, "/uploads"):
+			var b map[string]any
+			json.NewDecoder(r.Body).Decode(&b)
+			if b["expected_revision"] != float64(0) {
+				t.Error("wrong base")
+			}
+			io.WriteString(w, `{"upload_id":"u","put_url":"/v1/projects/p/uploads/u/content"}`)
+		case r.Method == "PUT":
+			io.Copy(io.Discard, r.Body)
+			io.WriteString(w, `{}`)
+		default:
+			io.WriteString(w, `{"status":"pending_review","artifact_id":"art_pending","proposal_id":"prp_one"}`)
+		}
+	}))
+	defer s.Close()
+	store := config.Store{Dir: t.TempDir()}
+	store.Save("default", config.Profile{Host: s.URL, Token: "secret"})
+	file := filepath.Join(t.TempDir(), "draft.md")
+	os.WriteFile(file, []byte("new draft"), 0600)
+	_, _, e := run(t, store, "", "put", file, "art_pending", "--expected-revision", "0")
+	if e != nil {
+		t.Fatal(e)
+	}
+}
+func TestTokenLoginOnOlderServerStillChecksCredential(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/me" {
+			w.WriteHeader(404)
+			io.WriteString(w, `{"error":{"code":"not_found","message":"Not found"}}`)
+			return
+		}
+		if r.URL.Path != "/v1/connection-info" {
+			t.Error("unexpected endpoint")
+		}
+		io.WriteString(w, `{"connection":{"id":"key_one"},"projects":[]}`)
+	}))
+	defer s.Close()
+	store := config.Store{Dir: t.TempDir()}
+	_, _, e := run(t, store, "alk_test\n", "--host", s.URL, "auth", "login", "--token-stdin")
+	if e != nil {
+		t.Fatal(e)
+	}
+	p, e := store.Load("default")
+	if e != nil || p.Token != "alk_test" {
+		t.Fatal("credential not saved")
+	}
+}

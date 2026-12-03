@@ -141,3 +141,28 @@ func TestUploadRefusesExternalTransferURL(t *testing.T) {
 		t.Fatal("accepted external PUT URL")
 	}
 }
+func TestUploadCanReviseOwnPendingNewDocumentAtRevisionZero(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/uploads") {
+			var b map[string]any
+			json.NewDecoder(r.Body).Decode(&b)
+			if b["expected_revision"] != float64(0) {
+				t.Error("pending new document must use revision zero")
+			}
+			io.WriteString(w, `{"upload_id":"u","put_url":"/v1/projects/p/uploads/u/content"}`)
+		} else if r.Method == "PUT" {
+			io.Copy(io.Discard, r.Body)
+			io.WriteString(w, `{}`)
+		} else {
+			io.WriteString(w, `{"status":"pending_review","artifact_id":"art_pending","proposal_id":"prp_new"}`)
+		}
+	}))
+	defer s.Close()
+	c, _ := New(s.URL, "token")
+	f := filepath.Join(t.TempDir(), "draft.md")
+	os.WriteFile(f, []byte("draft"), 0600)
+	_, e := c.Upload(context.Background(), UploadInput{Project: "p", File: f, ArtifactID: "art_pending", ExpectedRevision: 0, Note: "revise pending draft"})
+	if e != nil {
+		t.Fatal(e)
+	}
+}

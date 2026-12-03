@@ -79,8 +79,17 @@ func (a *app) login(ctx context.Context, email string, noBrowser, tokenStdin boo
 				Email string `json:"email"`
 			} `json:"account"`
 		}
-		if e = c.JSON(ctx, "GET", "/v1/connection-info", nil, &info, ""); e != nil {
-			return e
+		if e = c.JSON(ctx, "GET", "/v1/me", nil, &info, ""); e != nil {
+			var ae *library.APIError
+			if !errors.As(e, &ae) || ae.Status != 404 {
+				return e
+			}
+			if email != "" {
+				return errors.New("this server cannot verify account email; update it or omit --email for API-key login")
+			}
+			if e = c.JSON(ctx, "GET", "/v1/connection-info", nil, nil, ""); e != nil {
+				return e
+			}
 		}
 		if email != "" && !strings.EqualFold(email, info.Account.Email) {
 			return errors.New("API key account does not match --email")
@@ -185,6 +194,10 @@ func (a *app) loginDone(p config.Profile) error {
 	if a.json {
 		return a.print(map[string]any{"profile": a.profile, "host": p.Host, "email": p.Email, "status": "authenticated"})
 	}
-	fmt.Fprintf(a.o.Out, "Signed in as %s · profile %s\n", p.Email, a.profile)
+	if p.Email == "" {
+		fmt.Fprintf(a.o.Out, "Connected with API key · profile %s\n", a.profile)
+	} else {
+		fmt.Fprintf(a.o.Out, "Signed in as %s · profile %s\n", p.Email, a.profile)
+	}
 	return nil
 }

@@ -396,7 +396,7 @@ func (a *app) put() *cobra.Command {
 		in := library.UploadInput{Project: pr.ID, File: args[0], Note: note, MIME: mime, ExpectedRevision: expected}
 		_, f, e := a.resolveFile(cmd.Context(), c, p, args[1])
 		if e == nil {
-			if expected < 1 {
+			if !cmd.Flags().Changed("expected-revision") || expected < 0 {
 				return errors.New("target exists; use --expected-revision with the revision you read")
 			}
 			in.ArtifactID = f.ID
@@ -405,7 +405,7 @@ func (a *app) put() *cobra.Command {
 			if !errors.As(e, &ae) || ae.Code != "file_not_found" {
 				return e
 			}
-			if expected > 0 {
+			if cmd.Flags().Changed("expected-revision") {
 				return errors.New("target not found; refusing to create a replacement")
 			}
 			if strings.HasPrefix(ref, "art_") {

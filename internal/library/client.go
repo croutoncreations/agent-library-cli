@@ -370,7 +370,7 @@ func (c *Client) Upload(ctx context.Context, in UploadInput) (WriteResult, error
 	}
 	decl := map[string]any{"mime": mime, "size": size, "sha256": hex.EncodeToString(h.Sum(nil)), "change_note": in.Note}
 	if in.ArtifactID != "" {
-		if in.ExpectedRevision < 1 {
+		if in.ExpectedRevision < 0 {
 			return result, errors.New("an expected revision is required to replace a file")
 		}
 		decl["artifact_id"] = in.ArtifactID

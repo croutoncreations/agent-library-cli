@@ -112,7 +112,7 @@ al --project work review approve-with-edits prp_example \
 
 Review permission is separate from read/edit access and must be granted in Connections. A connection cannot approve its own proposals. A human using this CLI still acts through an API-key agent connection.
 
-When review is required, `put`, `mv` and restore may produce **pending review**, rather than a published revision. The CLI shows the proposal ID explicitly. `put --require-published` exits 3 if review is pending; the upload remains intact for review. Normal accepted operations exit 0; failures exit 1.
+When review is required, `put`, `mv` and restore may produce **pending review**, rather than a published revision. The CLI shows the proposal ID explicitly. `put --require-published` exits 3 if review is pending; the upload remains intact for review. To revise your own new document while it waits for its first approval, use the returned artifact ID with `put --expected-revision 0`. Normal accepted operations exit 0; failures exit 1.
 
 Use `--json` for automation. `cat` always emits bytes; progress and login instructions use stderr. History, search and review outputs include server pagination cursors; pass the next value with `--cursor` to continue. File listing automatically follows all pages; it is a best-effort listing, not a consistent snapshot for synchronization.
 
